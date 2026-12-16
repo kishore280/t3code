@@ -623,6 +623,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.keepAwakeWhileAgentsWork !== DEFAULT_UNIFIED_SETTINGS.keepAwakeWhileAgentsWork
       ? [gt`Keep awake while agents work`]
       : []),
+    ...(settings.agentIdleUnloadMinutes !== DEFAULT_UNIFIED_SETTINGS.agentIdleUnloadMinutes
+      ? [gt`Keep idle agents loaded`]
+      : []),
     ...(settings.defaultThreadEnvMode !== DEFAULT_UNIFIED_SETTINGS.defaultThreadEnvMode
       ? [gt`New thread mode`]
       : []),
@@ -755,6 +758,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       continueThreadsAfterServerUpdate: DEFAULT_UNIFIED_SETTINGS.continueThreadsAfterServerUpdate,
       backgroundActivity: DEFAULT_UNIFIED_SETTINGS.backgroundActivity,
       keepAwakeWhileAgentsWork: DEFAULT_UNIFIED_SETTINGS.keepAwakeWhileAgentsWork,
+      agentIdleUnloadMinutes: DEFAULT_UNIFIED_SETTINGS.agentIdleUnloadMinutes,
       backgroundActivityProfile: DEFAULT_UNIFIED_SETTINGS.backgroundActivityProfile,
       automaticGitFetchInterval: DEFAULT_UNIFIED_SETTINGS.automaticGitFetchInterval,
       providerHealthRefreshInterval: DEFAULT_UNIFIED_SETTINGS.providerHealthRefreshInterval,
@@ -2577,6 +2581,47 @@ export function MaintenanceSettingsPanel() {
             />
           }
         />
+        <SettingsRow
+          serverScoped
+          settingKeys={["agentIdleUnloadMinutes"]}
+          {...setting("agent-idle-unload-minutes")}
+          description={gt`Minutes an idle agent stays loaded. A longer time avoids the start-up wait on your next message, but uses more memory. Between 1 and 240. Default is 2.`}
+          resetAction={
+            settings.agentIdleUnloadMinutes !== DEFAULT_UNIFIED_SETTINGS.agentIdleUnloadMinutes ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset keep idle agents loaded to default`}
+                onClick={() =>
+                  updateSettings({
+                    agentIdleUnloadMinutes: DEFAULT_UNIFIED_SETTINGS.agentIdleUnloadMinutes,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Input
+              key={settings.agentIdleUnloadMinutes}
+              size="sm"
+              type="number"
+              min={1}
+              max={240}
+              step={1}
+              className="w-full sm:w-24"
+              defaultValue={settings.agentIdleUnloadMinutes}
+              onBlur={(event) =>
+                commitAgentIdleUnloadMinutes(
+                  event.currentTarget,
+                  settings.agentIdleUnloadMinutes,
+                  updateSettings,
+                )
+              }
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
+              aria-label={gt`Minutes an idle agent stays loaded`}
+            />
+          }
+        />
       </SettingsSection>
 
       <StorageCleanupSections />
@@ -2700,4 +2745,18 @@ export function AboutSettingsPanel() {
       </SettingsSection>
     </SettingsPageContainer>
   );
+}
+
+/** Saves a whole number from 1 to 240; anything else snaps back to the saved value. */
+export function commitAgentIdleUnloadMinutes(
+  input: HTMLInputElement,
+  saved: number,
+  save: (patch: { agentIdleUnloadMinutes: number }) => void,
+) {
+  const value = Number(input.value);
+  if (!Number.isInteger(value) || value < 1 || value > 240) {
+    input.value = String(saved);
+    return;
+  }
+  if (value !== saved) save({ agentIdleUnloadMinutes: value });
 }

@@ -98,6 +98,11 @@ import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as ThreadViewers from "./ThreadViewers.ts";
 
 const DEFAULT_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
+const MAX_IDLE_TIMEOUT_MS = 4 * 60 * 60 * 1000;
+const clampIdleUnloadMs = (minutes: number) =>
+  Number.isFinite(minutes)
+    ? Math.min(MAX_IDLE_TIMEOUT_MS, Math.max(60 * 1000, Math.round(minutes * 60 * 1000)))
+    : DEFAULT_IDLE_TIMEOUT_MS;
 // A runtime that cannot restore its session comes back as a summary of the thread, so it stays longer.
 const NO_RESUME_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const DEFAULT_MAX_IDLE_PIN_MS = 4 * 60 * 60 * 1000;
@@ -581,6 +586,13 @@ export const layerWithOptions = (
             Effect.map((settings) => settings.backgroundCompactionEnabled),
             Effect.orElseSucceed(() => false),
           );
+      // Read at each idle check, so a changed setting applies to the next wait. Unreadable keeps the default.
+      const idleUnloadTimeoutMs = Option.isNone(serverSettings)
+        ? Effect.succeed(DEFAULT_IDLE_TIMEOUT_MS)
+        : serverSettings.value.getSettings.pipe(
+            Effect.map((settings) => clampIdleUnloadMs(settings.agentIdleUnloadMinutes)),
+            Effect.orElseSucceed(() => DEFAULT_IDLE_TIMEOUT_MS),
+          );
       // Read per turn, so the feedback instruction follows the setting without a restart.
       const agentFeedbackMode = Option.isNone(serverSettings)
         ? Effect.succeed("off" as const)
@@ -732,9 +744,10 @@ export const layerWithOptions = (
         const canResume =
           runtime.canResumeAfterRestart ??
           runtime.providerSession.capabilities.turns.supportsNativeResume === true;
+        const configured = yield* idleUnloadTimeoutMs;
         const timeout = Math.max(
           1,
-          override ?? (canResume ? DEFAULT_IDLE_TIMEOUT_MS : NO_RESUME_IDLE_TIMEOUT_MS),
+          override ?? (canResume ? configured : Math.max(configured, NO_RESUME_IDLE_TIMEOUT_MS)),
         );
         const startedAt =
           override === undefined && canResume ? yield* Clock.currentTimeMillis : undefined;

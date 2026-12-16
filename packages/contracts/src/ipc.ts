@@ -540,6 +540,62 @@ export const DesktopServerExposureStateSchema = Schema.Struct({
   tailscaleServePort: Schema.Number,
 });
 
+export const DesktopOverlayShortcutActionSchema = Schema.Literals([
+  "toggleVisibility",
+  "toggleClickThrough",
+  "toggleProtection",
+  "opacityUp",
+  "opacityDown",
+  "moveUp",
+  "moveDown",
+  "moveLeft",
+  "moveRight",
+]);
+export type DesktopOverlayShortcutAction = typeof DesktopOverlayShortcutActionSchema.Type;
+
+export const DesktopOverlaySettingsSchema = Schema.Struct({
+  enabled: Schema.Boolean,
+  contentProtection: Schema.Boolean,
+  alwaysOnTop: Schema.Boolean,
+  visibleOnAllWorkspaces: Schema.Boolean,
+  hideFromTaskbar: Schema.Boolean,
+  startClickThrough: Schema.Boolean,
+  opacity: Schema.Number,
+  moveStepPx: Schema.Number,
+  shortcuts: Schema.Record(DesktopOverlayShortcutActionSchema, Schema.String),
+});
+export type DesktopOverlaySettings = typeof DesktopOverlaySettingsSchema.Type;
+
+export const DesktopOverlayStateSchema = Schema.Struct({
+  platform: Schema.String,
+  settings: DesktopOverlaySettingsSchema,
+  defaults: DesktopOverlaySettingsSchema,
+  status: Schema.Literals(["active", "disabled", "failed", "waiting"]),
+  error: Schema.NullOr(Schema.String),
+  support: Schema.Struct({
+    contentProtection: Schema.Boolean,
+    hideFromTaskbar: Schema.Boolean,
+    clickThroughForward: Schema.Boolean,
+    notes: Schema.Array(Schema.String),
+  }),
+  shortcuts: Schema.Array(
+    Schema.Struct({
+      action: DesktopOverlayShortcutActionSchema,
+      accelerator: Schema.String,
+      registered: Schema.Boolean,
+    }),
+  ),
+  live: Schema.NullOr(
+    Schema.Struct({
+      visible: Schema.Boolean,
+      clickThrough: Schema.Boolean,
+      protectedFromCapture: Schema.Boolean,
+      opacity: Schema.Number,
+    }),
+  ),
+});
+export type DesktopOverlayState = typeof DesktopOverlayStateSchema.Type;
+
 export interface PickFolderOptions {
   initialPath?: string | null;
   targetEnvironmentId?: string;
@@ -1222,6 +1278,9 @@ export interface DesktopBridge {
     readonly port?: number;
   }) => Promise<DesktopServerExposureState>;
   getAdvertisedEndpoints: () => Promise<readonly AdvertisedEndpoint[]>;
+  getOverlayState: () => Promise<DesktopOverlayState>;
+  setOverlaySettings: (settings: DesktopOverlaySettings) => Promise<DesktopOverlayState>;
+  runOverlayAction: (action: DesktopOverlayShortcutAction) => Promise<DesktopOverlayState>;
   getWslState: () => Promise<DesktopWslState>;
   setWslBackendEnabled: (enabled: boolean) => Promise<DesktopWslState>;
   setWslDistro: (distro: string | null) => Promise<DesktopWslState>;

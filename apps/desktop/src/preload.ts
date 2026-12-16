@@ -267,6 +267,10 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   setTailscaleServeEnabled: (input) =>
     ipcRenderer.invoke(IpcChannels.SET_TAILSCALE_SERVE_ENABLED_CHANNEL, input),
   getAdvertisedEndpoints: () => ipcRenderer.invoke(IpcChannels.GET_ADVERTISED_ENDPOINTS_CHANNEL),
+  getOverlayState: () => ipcRenderer.invoke(IpcChannels.GET_OVERLAY_STATE_CHANNEL),
+  setOverlaySettings: (settings) =>
+    ipcRenderer.invoke(IpcChannels.SET_OVERLAY_SETTINGS_CHANNEL, settings),
+  runOverlayAction: (action) => ipcRenderer.invoke(IpcChannels.RUN_OVERLAY_ACTION_CHANNEL, action),
   getWslState: () => ipcRenderer.invoke(IpcChannels.GET_WSL_STATE_CHANNEL),
   setWslBackendEnabled: (enabled) =>
     ipcRenderer.invoke(IpcChannels.SET_WSL_BACKEND_ENABLED_CHANNEL, enabled),

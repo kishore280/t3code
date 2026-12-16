@@ -27,6 +27,7 @@ export type SettingsPath =
   | "/settings/diffs"
   | "/settings/keybindings"
   | "/settings/snap-shot"
+  | "/settings/overlay"
   | "/settings/providers"
   | "/settings/tools"
   | "/settings/threads"
@@ -109,6 +110,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/diffs": msg("Diffs & pull requests"),
   "/settings/keybindings": msg("Keybindings"),
   "/settings/snap-shot": msg("SnapShots"),
+  "/settings/overlay": msg("Overlay"),
   "/settings/providers": msg("Providers"),
   "/settings/threads": msg("Threads"),
   "/settings/browser": msg("Browser"),
@@ -153,6 +155,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/keybindings",
       "/settings/voice",
       "/settings/snap-shot",
+      "/settings/overlay",
     ],
   },
   {
@@ -1005,6 +1008,13 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("caffeinate sleep prevent stay awake power laptop lid inhibit")],
   },
   {
+    id: "agent-idle-unload-minutes",
+    title: msg("Keep idle agents loaded"),
+    to: "/settings/maintenance",
+    scope: "environment-defaults",
+    searchTerms: [msg("idle unload timeout minutes agent session starting slow memory keep alive")],
+  },
+  {
     id: "background-activity",
     title: msg("Background activity"),
     to: "/settings/maintenance",
@@ -1244,6 +1254,16 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Capture animations"),
     to: "/settings/snap-shot",
     targetId: "snap-shot-enabled",
+  },
+  {
+    id: "overlay",
+    title: msg("Overlay"),
+    to: "/settings/overlay",
+    searchTerms: [
+      msg(
+        "stealth hide screen capture screen share always on top click-through opacity hotkeys taskbar",
+      ),
+    ],
   },
   {
     id: "providers",
@@ -1744,6 +1764,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/chat": null,
   "/settings/diffs": null,
   "/settings/snap-shot": null,
+  "/settings/overlay": null,
   "/settings/keybindings": null,
   "/settings/providers": null,
   "/settings/threads": null,
