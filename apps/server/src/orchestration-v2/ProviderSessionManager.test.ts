@@ -1670,6 +1670,51 @@ it.effect.each([
     }),
 );
 
+it.effect.each([
+  { configured: 10, readable: true, minutes: 10 },
+  { configured: 1, readable: true, minutes: 1 },
+  { configured: 0, readable: true, minutes: 1 },
+  { configured: 9999, readable: true, minutes: 240 },
+  { configured: 10, readable: false, minutes: 2 },
+])(
+  "ProviderSessionManagerV2 unloads an idle session after $minutes minutes when the setting is $configured and readable is $readable",
+  ({ configured, readable, minutes }) =>
+    Effect.gen(function* () {
+      const state = yield* Ref.make(emptyState);
+      yield* Effect.gen(function* () {
+        const eventSink = yield* EventSink.EventSinkV2;
+        const idAllocator = yield* IdAllocator.IdAllocatorV2;
+        const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
+        const threadId = ThreadId.make("thread-configured-idle-timeout");
+        const providerSessionId = yield* idAllocator.allocate.providerSession({
+          providerInstanceId: modelSelection.instanceId,
+          threadId,
+        });
+        yield* eventSink.write({
+          events: [
+            yield* makeThreadCreatedEvent({ idAllocator, threadId, now: yield* DateTime.now }),
+          ],
+        });
+        yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
+        yield* TestClock.adjust(minutes * 60_000 - 1_000);
+        assert.isTrue(yield* manager.isLive(providerSessionId));
+        yield* TestClock.adjust("1 second");
+        assert.isFalse(yield* manager.isLive(providerSessionId));
+      }).pipe(
+        Effect.provide(
+          layerTest({
+            state,
+            serverSettingsLayer: (readable
+              ? (layer: ReturnType<typeof ServerSettings.layerTest>) => layer
+              : unreadableSettings(0))(
+              ServerSettings.layerTest({ agentIdleUnloadMinutes: configured }),
+            ),
+          }),
+        ),
+      );
+    }),
+);
+
 it.effect.each(["completed", "interrupted"] as const)(
   "ProviderSessionManagerV2 keeps a session while its baseline waits, then releases it (%s)",
   (outcome) =>

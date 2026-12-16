@@ -22,6 +22,7 @@ import {
   setServerExposureMode,
   setTailscaleServeEnabled,
 } from "./methods/serverExposure.ts";
+import { getOverlayState, runOverlayAction, setOverlaySettings } from "./methods/overlay.ts";
 import {
   bootstrapSshBearerSession,
   disconnectSshEnvironment,
@@ -159,6 +160,9 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
 
   yield* ipc.handle(getServerExposureState);
   yield* ipc.handle(setServerExposureMode);
+  yield* ipc.handle(getOverlayState);
+  yield* ipc.handle(setOverlaySettings);
+  yield* ipc.handle(runOverlayAction);
   yield* ipc.handle(setTailscaleServeEnabled);
   yield* ipc.handle(getAdvertisedEndpoints);
 
